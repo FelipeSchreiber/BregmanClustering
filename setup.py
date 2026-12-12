@@ -3,9 +3,17 @@ from setuptools import find_packages, setup
 from setuptools.command.build_py import build_py as build_py_orig
 from setuptools.command.install import install as _install
 import os
-from pkg_resources import resource_filename
 import subprocess
 import logging
+from pybind11.setup_helpers import Pybind11Extension, build_ext
+
+ext_modules = [
+    Pybind11Extension(
+        "BregmanClustering._native",
+        ["BregmanClustering/_native.cpp"],
+        cxx_std=17,
+    )
+]
 
 class OverrideInstall(_install):
 
@@ -43,7 +51,8 @@ install_requires=["torch_geometric","rpy2","scikit-learn==1.2.2","numpy==1.24.2"
 #                  "umap-learn","igraph","find-julia"],
 author_email='felipesc@cos.ufrj.br',
 packages=find_packages(),
-cmdclass={'build_py': build_py,"install":OverrideInstall},
+ext_modules=ext_modules,
+cmdclass={'build_py': build_py, "build_ext": build_ext, "install": OverrideInstall},
 package_data = {'BregmanTests': ['*.r',"*.sh"]},
 zip_safe=False)
 #install_requires=["torch_geometric","rpy2","scikit-learn==1.2.2","numpy==1.24.2","scipy==1.10.1","matplotlib","joblib~=1.1.0"],

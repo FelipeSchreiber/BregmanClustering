@@ -33,6 +33,27 @@ and `BregmanHard`/`BregmanGraphPartitioning` (ported from the original
 `bregclus` reference implementation) are kept for reference/backwards
 compatibility but are not the primary, actively exercised code paths.
 
+## Spectral diagnostics for attributed graphs
+
+`BregmanKernel.spectral_metrics` provides complementary diagnostics for
+spectral methods that use both views of an attributed graph:
+
+- `joint_spectral_gap(A, Y, n_clusters)` measures separation after blending
+  degree-normalized network and RBF attribute affinities.
+- `spectral_view_agreement(A, Y, n_components)` measures overlap between the
+  network and attribute eigenspaces, from 0 (unrelated) to 1 (identical).
+- `combined_normalized_affinity(A, Y)` exposes the blended affinity used by
+  the joint eigengap.
+- `spectral_separability(affinity, n_clusters)` measures how clearly one
+  affinity supports the requested communities from its eigengap and spectral
+  tail noise.
+- `estimate_attribute_weight(A, Y, n_clusters)` derives a one-shot blend
+  coefficient by weighting the graph and attribute views by separability.
+
+Use `attribute_weight` to tune the contribution of attributes (0 uses only
+the graph; 1 uses only attributes), and `gamma` to explicitly set the RBF
+attribute-affinity scale.
+
 ## Usage example
 ```python
 ##import model

@@ -29,6 +29,7 @@ from joblib import effective_n_jobs
 from sklearn.utils.parallel import Parallel, delayed
 from sklearn.base import BaseEstimator, ClusterMixin
 from .divergences import *
+from ._native import edge_statistics
 # from .phi import *
 from BregmanInitializer.init_cluster import *
 from sklearn.metrics import accuracy_score
@@ -1155,11 +1156,15 @@ class BregmanClusteringMemEfficient( _AttributedClusteringMixin, _SparseGraphClu
         """Edge density between every pair of clusters (fraction of possible
         edges between cluster a and cluster b that are actually present).
         """
-        edge_means = np.zeros((self.n_clusters,self.n_clusters))
         C = Z.argmax(axis=1).astype(int)
-        for i,j in zip(self.edge_index[0],self.edge_index[1]):
-            edge_means[C[i],C[j]] += 1
-        self.num_edges = edge_means.copy()  
+        self.num_edges, _ = edge_statistics(
+            self.edge_index[0],
+            self.edge_index[1],
+            C,
+            np.zeros((len(self.edge_index[0]), 0)),
+            self.n_clusters,
+        )
+        edge_means = self.num_edges.copy()
         m = Z.sum(axis=0)
         D = np.outer(m, m)
         edge_means /= D 
@@ -1168,11 +1173,16 @@ class BregmanClusteringMemEfficient( _AttributedClusteringMixin, _SparseGraphClu
     
     def computeWeightMeans( self,X_, Z):
         """Mean edge weight between every pair of clusters."""
-        weight_means = np.zeros((self.n_clusters,self.n_clusters,X_.shape[1]))
         C = Z.argmax(axis=1).astype(int)
-        for iter_,(i,j) in enumerate(zip(self.edge_index[0],self.edge_index[1])):
-            weight_means[C[i],C[j],:] += X_[iter_,:] 
-        weight_means /= self.num_edges[:,:,np.newaxis]
+        self.num_edges, weight_means = edge_statistics(
+            self.edge_index[0], self.edge_index[1], C, X_, self.n_clusters
+        )
+        np.divide(
+            weight_means,
+            self.num_edges[:, :, np.newaxis],
+            out=weight_means,
+            where=self.num_edges[:, :, np.newaxis] != 0,
+        )
         if (self.edge_means==0).any():
             null_model = X_.mean(axis=0)
             undefined_idx = np.where(self.edge_means==0)

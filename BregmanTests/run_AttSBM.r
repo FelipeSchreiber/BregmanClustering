@@ -1,9 +1,14 @@
 #!/usr/bin/env Rscript
 library(reticulate)
-source('./AttributedSBM/FitAttribute.R')
 args = commandArgs(trailingOnly=TRUE)
-# Create a file
-file.create("predict.npy")
+if (length(args) != 4) {
+  stop("Usage: run_AttSBM.r attributes.npy network.npy initial_labels.npy predictions.npy")
+}
+
+script_arg = commandArgs(trailingOnly=FALSE)
+script_path = sub("^--file=", "", script_arg[grep("^--file=", script_arg)])
+source(file.path(dirname(normalizePath(script_path)), "..", "AttributedSBM", "FitAttribute.R"))
+
 np <- import("numpy")
 print(args)
 # data reading
@@ -11,4 +16,4 @@ att <- np$load(args[1])
 net <- np$load(args[2])
 z_init <- np$load(args[3])
 Out <- FitAttribute(net,att,0,z_init)
-np$save("predict.npy", Out$Comm)
+np$save(args[4], Out$Comm)
